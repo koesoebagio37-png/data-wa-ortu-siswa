@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Data Kontak - Comfort & Glow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        'primary': '#38bdf8',
+                        'success': '#34d399', 
+                        'warning': '#fbbf24', 
+                        'danger': '#f87171',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; color: #1e293b; transition: background-color 0.3s; }
+        .dark body { background-color: #0f172a; color: #f8fafc; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(148, 163, 184, 0.1);
+        }
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.70);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-8">
+
+    <!-- HEADER -->
+    <header class="max-w-6xl mx-auto w-full mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-600">Database Kontak Wali Murid</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Pantau kelengkapan data nomor WhatsApp orang tua siswa.</p>
+        </div>
+        <div class="flex gap-3">
+             <button onclick="copyTable()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition shadow-lg flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                Copy Excel
+            </button>
+            <button onclick="toggleTheme()" class="p-2 bg-slate-200 dark:bg-slate-800 rounded-xl">
+                <span class="dark:hidden">🌙</span><span class="hidden dark:inline">☀️</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- STATS -->
+    <div class="max-w-6xl mx-auto w-full grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+        <div class="glass-panel p-5 rounded-2xl">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Siswa</p>
+            <p id="count-total" class="text-3xl font-bold mt-1">...</p>
+        </div>
+        <div class="glass-panel p-5 rounded-2xl border-l-4 border-success">
+            <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Sudah Update</p>
+            <p id="count-done" class="text-3xl font-bold mt-1 text-emerald-600">...</p>
+        </div>
+        <div class="glass-panel p-5 rounded-2xl border-l-4 border-danger">
+            <p class="text-xs font-bold text-red-500 uppercase tracking-wider">Belum Update</p>
+            <p id="count-missing" class="text-3xl font-bold mt-1 text-red-500">...</p>
+        </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="max-w-6xl mx-auto w-full mb-6 flex flex-wrap gap-4 items-center">
+        <select id="filter-class" onchange="applyFilter()" class="glass-panel px-4 py-2 rounded-xl text-sm font-bold outline-none focus:ring-2 ring-primary">
+            <option value="all">Semua Kelas</option>
+        </select>
+        
+        <select id="filter-status" onchange="applyFilter()" class="glass-panel px-4 py-2 rounded-xl text-sm font-bold outline-none focus:ring-2 ring-primary">
+            <option value="all">Semua Status</option>
+            <option value="done">Sudah Ada WA</option>
+            <option value="missing">Belum Ada WA</option>
+        </select>
+
+        <input type="text" id="search-input" oninput="applyFilter()" placeholder="Cari Nama / NIS..." class="glass-panel px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 ring-primary flex-1 min-w-[200px]">
+    </div>
+
+    <!-- TABLE -->
+    <div class="max-w-6xl mx-auto w-full glass-panel rounded-2xl overflow-hidden shadow-xl mb-20">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse" id="data-table">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold tracking-wider">
+                    <tr>
+                        <th class="p-4 border-b dark:border-white/10">NIS</th>
+                        <th class="p-4 border-b dark:border-white/10">Nama Siswa</th>
+                        <th class="p-4 border-b dark:border-white/10">Kelas</th>
+                        <th class="p-4 border-b dark:border-white/10">No. WA Ortu</th>
+                        <th class="p-4 border-b dark:border-white/10">Waktu Update</th>
+                        <th class="p-4 border-b dark:border-white/10 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body" class="text-sm text-slate-700 dark:text-slate-200 divide-y divide-slate-200 dark:divide-white/5">
+                    <tr><td colspan="6" class="p-8 text-center animate-pulse">Memuat data dari database...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div id="edit-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex-col items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 bg-white dark:bg-slate-900 shadow-2xl transform transition-all scale-100">
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-1">Edit Nomor WA</h3>
+            <p id="modal-student-name" class="text-sm text-slate-500 mb-6">Nama Siswa</p>
+            
+            <div class="mb-6">
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nomor WhatsApp Baru</label>
+                <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">+62</span>
+                    <input type="tel" id="input-edit-wa" placeholder="8123xxxxxxx" 
+                        class="w-full pl-12 pr-4 py-3 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-slate-800 dark:text-white font-mono focus:ring-2 focus:ring-primary outline-none">
+                </div>
+                <p class="text-[10px] text-slate-400 mt-2">*Masukkan angka saja, tanpa 0 atau 62 di depan.</p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeEditModal()" class="flex-1 py-3 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 font-bold text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+                <button onclick="savePhoneNumber()" class="flex-1 py-3 bg-primary hover:bg-sky-600 text-white font-bold rounded-xl shadow-lg shadow-primary/30 text-sm">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, orderBy, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwIwimlyrE4qQqYa2gA8Pfygd59USsveQ",
+            authDomain: "aplikasi-ulangan-01.firebaseapp.com",
+            projectId: "aplikasi-ulangan-01",
+            storageBucket: "aplikasi-ulangan-01.firebasestorage.app",
+            messagingSenderId: "409085062439",
+            appId: "1:409085062439:web:280589d1a3e12e7b980d02"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let allStudents = [];
+        let currentEditId = null; // ID Siswa yang sedang diedit
+
+        // INIT THEME
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        }
+
+        window.toggleTheme = () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        };
+
+        // FETCH DATA
+        async function loadData() {
+            try {
+                const q = query(collection(db, 'siswa'));
+                const querySnapshot = await getDocs(q);
+                
+                allStudents = [];
+                const classes = new Set();
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const hasWA = data.hp_ortu && data.hp_ortu.length > 5;
+                    
+                    allStudents.push({
+                        id: doc.id,
+                        nis: doc.id,
+                        nama: data.nama || 'Tanpa Nama',
+                        kelas: data.kelas || '??',
+                        hp_ortu: data.hp_ortu || '',
+                        updated_at: data.updated_at ? data.updated_at.toDate() : null,
+                        hasWA: hasWA
+                    });
+
+                    if(data.kelas) classes.add(data.kelas);
+                });
+
+                // Populate Class Filter (Only once/first load)
+                const classSelect = document.getElementById('filter-class');
+                if (classSelect.options.length <= 1) {
+                    Array.from(classes).sort().forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c;
+                        opt.innerText = c;
+                        classSelect.appendChild(opt);
+                    });
+                }
+
+                updateStats();
+                applyFilter(); // Trigger render via filter
+
+            } catch (error) {
+                console.error("Error:", error);
+                document.getElementById('table-body').innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-500">Gagal memuat data: ${error.message}</td></tr>`;
+            }
+        }
+
+        window.updateStats = () => {
+            document.getElementById('count-total').innerText = allStudents.length;
+            document.getElementById('count-done').innerText = allStudents.filter(s => s.hasWA).length;
+            document.getElementById('count-missing').innerText = allStudents.filter(s => !s.hasWA).length;
+        };
+
+        window.applyFilter = () => {
+            const classVal = document.getElementById('filter-class').value;
+            const statusVal = document.getElementById('filter-status').value;
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+
+            // Batasi pencarian jika kurang dari 2 huruf untuk performa
+            /*
+            if (searchVal.length > 0 && searchVal.length < 2) {
+                return; 
+            }
+            */
+
+            // Gunakan requestAnimationFrame untuk menjaga UI tetap responsif
+            requestAnimationFrame(() => {
+                const filtered = allStudents.filter(s => {
+                    const matchClass = classVal === 'all' || s.kelas === classVal;
+                    const matchStatus = statusVal === 'all' || (statusVal === 'done' && s.hasWA) || (statusVal === 'missing' && !s.hasWA);
+                    const matchSearch = searchVal === '' || s.nama.toLowerCase().includes(searchVal) || s.nis.includes(searchVal);
+                    return matchClass && matchStatus && matchSearch;
+                });
+                renderTable(filtered);
+            });
+        };
+
+        function renderTable(data) {
+            const tbody = document.getElementById('table-body');
+            
+            // OPTIMISASI UTAMA: Batch Rendering
+            // Jangan ubah tbody.innerHTML di dalam loop! Simpan ke string dulu.
+            let htmlContent = '';
+
+            data.sort((a, b) => {
+                if (a.hasWA === b.hasWA) return a.nama.localeCompare(b.nama);
+                return b.hasWA - a.hasWA; 
+            });
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500">Data tidak ditemukan.</td></tr>`;
+                return;
+            }
+
+            // Batasi tampilan jika data terlalu banyak (Pagination Sederhana)
+            // Tampilkan maks 500 baris agar browser tidak crash
+            const displayData = data.slice(0, 500); 
+
+            displayData.forEach(s => {
+                let waDisplay = '<span class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-xs text-slate-500">Belum Ada</span>';
+                let chatBtn = '';
+                let timeDisplay = '-';
+
+                if (s.hasWA) {
+                    let prettyWA = s.hp_ortu;
+                    // Normalisasi tampilan
+                    if (prettyWA.startsWith('0')) prettyWA = prettyWA;
+                    else if (prettyWA.startsWith('62')) prettyWA = '0' + prettyWA.substring(2);
+                    else prettyWA = '0' + prettyWA;
+
+                    let linkWA = s.hp_ortu;
+                    // Normalisasi link WA
+                    if (linkWA.startsWith('0')) linkWA = '62' + linkWA.substring(1);
+                    else if (!linkWA.startsWith('62')) linkWA = '62' + linkWA;
+                    
+                    waDisplay = `<span class="font-mono text-emerald-600 dark:text-emerald-400 font-bold tracking-wide">${prettyWA}</span>`;
+                    
+                    chatBtn = `
+                        <a href="https://wa.me/${linkWA}" target="_blank" class="w-8 h-8 flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg shadow-sm transition" title="Chat WA">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                        </a>
+                    `;
+
+                    if (s.updated_at) {
+                        timeDisplay = s.updated_at.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' });
+                    }
+                }
+
+                // Tombol Edit
+                const editBtn = `
+                    <button onclick="openEditModal('${s.id}', '${s.hp_ortu}', '${s.nama.replace(/'/g, "\\'")}')" class="w-8 h-8 flex items-center justify-center bg-blue-100 hover:bg-blue-200 text-blue-600 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 dark:text-blue-400 rounded-lg transition" title="Edit Manual">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    </button>
+                `;
+
+                // Tambahkan string HTML ke variable (BUKAN ke DOM langsung)
+                htmlContent += `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+                        <td class="p-4 font-mono text-xs opacity-70">${s.nis}</td>
+                        <td class="p-4 font-bold">${s.nama}</td>
+                        <td class="p-4"><span class="px-2 py-1 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold border border-blue-500/20">${s.kelas}</span></td>
+                        <td class="p-4">${waDisplay}</td>
+                        <td class="p-4 text-xs text-slate-500">${timeDisplay}</td>
+                        <td class="p-4">
+                            <div class="flex items-center justify-center gap-2">
+                                ${chatBtn}
+                                ${editBtn}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (data.length > 500) {
+                 htmlContent += `<tr><td colspan="6" class="p-4 text-center text-xs text-slate-400 italic">...dan ${data.length - 500} data lainnya (Gunakan filter/pencarian untuk mempersempit)...</td></tr>`;
+            }
+
+            // SET DOM SEKALI SAJA DI AKHIR
+            tbody.innerHTML = htmlContent;
+        }
+
+        // --- EDIT MODAL LOGIC ---
+        window.openEditModal = (id, currentPhone, name) => {
+            currentEditId = id;
+            document.getElementById('modal-student-name').innerText = name;
+            
+            // Clean phone number for input (remove 0 or 62 leading)
+            let cleanPhone = currentPhone;
+            if (cleanPhone.startsWith('62')) cleanPhone = cleanPhone.substring(2);
+            else if (cleanPhone.startsWith('0')) cleanPhone = cleanPhone.substring(1);
+            
+            document.getElementById('input-edit-wa').value = cleanPhone;
+            document.getElementById('edit-modal').classList.remove('hidden');
+            document.getElementById('edit-modal').classList.add('flex');
+        };
+
+        window.closeEditModal = () => {
+            document.getElementById('edit-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('flex');
+            currentEditId = null;
+        };
+
+        window.savePhoneNumber = async () => {
+            const rawPhone = document.getElementById('input-edit-wa').value.trim();
+            
+            // Basic Validation
+            if (rawPhone.length < 8) {
+                alert("Nomor telepon terlalu pendek!");
+                return;
+            }
+
+            // Sanitasi: Pastikan hanya angka
+            const cleanPhone = rawPhone.replace(/\D/g, '');
+
+            try {
+                // Update Firestore
+                const docRef = doc(db, 'siswa', currentEditId);
+                await updateDoc(docRef, {
+                    hp_ortu: cleanPhone,
+                    updated_at: serverTimestamp()
+                });
+
+                // Update Local Data (Optimistic UI)
+                const studentIdx = allStudents.findIndex(s => s.id === currentEditId);
+                if (studentIdx !== -1) {
+                    allStudents[studentIdx].hp_ortu = cleanPhone;
+                    allStudents[studentIdx].hasWA = true;
+                    allStudents[studentIdx].updated_at = new Date(); // Mock date for immediate view
+                }
+
+                closeEditModal();
+                updateStats();
+                applyFilter(); // Re-render table
+                alert("Nomor berhasil disimpan!");
+
+            } catch (error) {
+                console.error("Save error:", error);
+                alert("Gagal menyimpan: " + error.message);
+            }
+        };
+
+        window.copyTable = () => {
+            let text = "NIS\tNAMA\tKELAS\tNO HP\n";
+            allStudents.forEach(s => {
+                let hp = s.hp_ortu ? `'${s.hp_ortu}` : '-'; 
+                text += `${s.nis}\t${s.nama}\t${s.kelas}\t${hp}\n`;
+            });
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Data berhasil disalin! Silakan Paste (Ctrl+V) di Excel.");
+            });
+        };
+
+        // Start
+        loadData();
+    </script>
+</body>
+</html>
